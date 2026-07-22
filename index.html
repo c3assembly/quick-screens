@@ -530,11 +530,18 @@
         URL.revokeObjectURL(url);
 
         const w = img.naturalWidth, h = img.naturalHeight;
+        const sameAspect = Math.abs(w / h - OUT_W / OUT_H) < 0.005;
         if (w === OUT_W && h === OUT_H) {
           setStatus("Loaded " + w + "×" + h + " — all 5 outputs generated below.", "ok");
+        } else if (sameAspect) {
+          setStatus(
+            "Loaded " + w + "×" + h + " (16:9) — scaled to " + OUT_W + "×" + OUT_H
+            + " with no letterboxing. All 5 outputs generated below.",
+            "ok"
+          );
         } else {
           setStatus(
-            "Loaded " + w + "×" + h + ". Not 1920×1080 — it was scaled to fit inside a "
+            "Loaded " + w + "×" + h + ". Not 16:9 — it was scaled to fit inside a "
             + OUT_W + "×" + OUT_H + " frame (letterboxed with black bars) for the derived outputs. The “Original” output is untouched.",
             "warn"
           );
