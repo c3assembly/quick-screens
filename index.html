@@ -26,7 +26,10 @@
       line-height: 1.5;
     }
     .wrap {
-      max-width: 1180px;
+      /* Scales with the viewport instead of a fixed cap: never narrower than
+         960px worth of content, never wider than 92% of the viewport, and
+         settles around 88vw in between so it grows with large monitors. */
+      max-width: clamp(960px, 88vw, 1800px);
       margin: 0 auto;
       padding: 32px 20px 64px;
     }
@@ -40,6 +43,20 @@
       margin-bottom: 20px;
     }
     .panel h2 { font-size: 1.05rem; margin: 0 0 14px; }
+
+    /* Panels 1 and 2 sit side by side at a 1:3 width ratio on desktop
+       (image drop is narrow, title/font controls get the rest); stack on
+       narrow / mobile viewports. */
+    .split {
+      display: grid;
+      grid-template-columns: 1fr 3fr;
+      gap: 20px;
+      align-items: start;
+    }
+    .split > .panel { margin-bottom: 0; }
+    @media (max-width: 860px) {
+      .split { grid-template-columns: 1fr; }
+    }
     #drop {
       border: 2px dashed var(--border);
       border-radius: 12px;
@@ -113,21 +130,21 @@
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-      gap: 18px;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px;
     }
     .card {
       background: var(--panel-2);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 14px;
+      padding: 10px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 8px;
     }
     .card .caption { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-    .card .caption strong { font-size: .98rem; }
-    .card .caption span { color: var(--muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
+    .card .caption strong { font-size: .88rem; }
+    .card .caption span { color: var(--muted); font-size: .74rem; font-variant-numeric: tabular-nums; }
     .card .thumb {
       width: 100%; display: flex; justify-content: center; align-items: center;
       background: #000; border-radius: 6px; overflow: hidden; min-height: 90px;
@@ -140,7 +157,7 @@
       background-size: 20px 20px;
       background-position: 0 0, 0 10px, 10px -10px, -10px 0;
     }
-    .card canvas { max-width: 100%; max-height: 320px; height: auto; display: block; }
+    .card canvas { max-width: 100%; max-height: 200px; height: auto; display: block; }
     .hidden { display: none; }
     footer { color: var(--muted); font-size: .82rem; margin-top: 28px; }
     footer a { color: var(--accent); }
@@ -152,92 +169,95 @@
     <h1>Quick Screens</h1>
     <p class="sub">
       Drop a <strong>1920×1080</strong> image, add a font and a <strong>preach title</strong>, and get
-      every screen configuration at once — title slide, a 30%-darker background, a 1920×600 banner crop,
-      a 675×1080 side-panel crop, and the untouched original. Everything runs in your browser — nothing is uploaded.
+      every screen configuration at once — title slide, an adjustable-darkness background, a 1920×600
+      <strong>Midtown LED</strong> crop, a 675×1080 <strong>Downtown LED</strong> crop, and the untouched
+      original. Everything runs in your browser — nothing is uploaded.
     </p>
 
-    <!-- 1. Image -->
-    <div class="panel">
-      <h2>1 · Image</h2>
-      <div id="drop">
-        <p><strong>Drop your image here</strong></p>
-        <p class="hint">or click to choose a file · ideal size 1920×1080 · PNG, JPG, WEBP…</p>
-        <input id="file" type="file" accept="image/*" />
-      </div>
-      <div id="status" class="status"></div>
-    </div>
-
-    <!-- 2. Title + font -->
-    <div class="panel">
-      <h2>2 · Preach title &amp; font</h2>
-      <div class="controls">
-        <div class="field" style="grid-column: 1 / -1;">
-          <label for="title">Preach title</label>
-          <input id="title" type="text" placeholder="e.g. The Prodigal Son" autocomplete="off" />
-        </div>
-
-        <div class="field">
-          <label>Font file (.ttf / .otf / .woff / .woff2)</label>
-          <div class="row">
-            <button id="fontBtn" class="btn secondary small" type="button">Choose font…</button>
-            <span id="fontName" class="fontname">Using system font</span>
-          </div>
-          <input id="fontFile" type="file" accept=".ttf,.otf,.woff,.woff2,font/*" />
-        </div>
-
-        <div class="field">
-          <label for="sysFont">System font (fallback)</label>
-          <select id="sysFont">
-            <option value='system-ui, sans-serif'>System UI (sans-serif)</option>
-            <option value='Georgia, "Times New Roman", serif'>Georgia (serif)</option>
-            <option value='"Times New Roman", serif'>Times New Roman</option>
-            <option value='Impact, "Arial Black", sans-serif'>Impact</option>
-            <option value='"Courier New", monospace'>Courier New (mono)</option>
-          </select>
-        </div>
-
-        <div class="field">
-          <label for="size">Font size <span class="val" id="sizeVal">120px</span></label>
-          <input id="size" type="range" min="24" max="320" value="120" />
-        </div>
-
-        <div class="field">
-          <label>Color &amp; shadow</label>
-          <div class="row">
-            <input id="color" type="color" value="#ffffff" />
-            <label style="text-transform:none; color:var(--text); font-size:.9rem; display:flex; align-items:center; gap:6px;">
-              <input id="shadow" type="checkbox" checked /> Shadow
-            </label>
-          </div>
-        </div>
-
-        <div class="field">
-          <label>Vertical position</label>
-          <div class="seg" id="posSeg">
-            <button data-pos="top" type="button">Top</button>
-            <button data-pos="center" type="button">Center</button>
-            <button data-pos="bottom" type="button" class="active">Bottom</button>
-          </div>
-        </div>
-
-        <div class="field">
-          <label>Horizontal align</label>
-          <div class="seg" id="alignSeg">
-            <button data-align="left" type="button">Left</button>
-            <button data-align="center" type="button" class="active">Center</button>
-            <button data-align="right" type="button">Right</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 3. Outputs -->
+    <!-- Outputs render above the input panels -->
     <div id="outputs" class="panel hidden">
       <div class="outputs-head">
-        <h2 style="margin:0;">3 · Outputs</h2>
+        <h2 style="margin:0;">Outputs</h2>
         <button id="downloadAll" class="btn">Download all (5)</button>
       </div>
       <div class="grid" id="grid"><!-- cards injected here --></div>
+    </div>
+
+    <div class="split">
+      <!-- 1. Image -->
+      <div class="panel">
+        <h2>1 · Image</h2>
+        <div id="drop">
+          <p><strong>Drop your image here</strong></p>
+          <p class="hint">or click to choose a file · ideal size 1920×1080 · PNG, JPG, WEBP…</p>
+          <input id="file" type="file" accept="image/*" />
+        </div>
+        <div id="status" class="status"></div>
+      </div>
+
+      <!-- 2. Title + font -->
+      <div class="panel">
+        <h2>2 · Preach title &amp; font</h2>
+        <div class="controls">
+          <div class="field" style="grid-column: 1 / -1;">
+            <label for="title">Preach title</label>
+            <input id="title" type="text" placeholder="e.g. The Prodigal Son" autocomplete="off" />
+          </div>
+
+          <div class="field">
+            <label>Font file (.ttf / .otf / .woff / .woff2)</label>
+            <div class="row">
+              <button id="fontBtn" class="btn secondary small" type="button">Choose font…</button>
+              <span id="fontName" class="fontname">Using system font</span>
+            </div>
+            <input id="fontFile" type="file" accept=".ttf,.otf,.woff,.woff2,font/*" />
+          </div>
+
+          <div class="field">
+            <label for="sysFont">System font (fallback)</label>
+            <select id="sysFont">
+              <option value='system-ui, sans-serif'>System UI (sans-serif)</option>
+              <option value='Georgia, "Times New Roman", serif'>Georgia (serif)</option>
+              <option value='"Times New Roman", serif'>Times New Roman</option>
+              <option value='Impact, "Arial Black", sans-serif'>Impact</option>
+              <option value='"Courier New", monospace'>Courier New (mono)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="size">Font size <span class="val" id="sizeVal">120px</span></label>
+            <input id="size" type="range" min="24" max="320" value="120" />
+          </div>
+
+          <div class="field">
+            <label>Color &amp; outline</label>
+            <div class="row">
+              <input id="color" type="color" value="#ffffff" />
+              <label style="text-transform:none; color:var(--text); font-size:.9rem; display:flex; align-items:center; gap:6px;">
+                <input id="outline" type="checkbox" checked /> Outline
+              </label>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Vertical position</label>
+            <div class="seg" id="posSeg">
+              <button data-pos="top" type="button">Top</button>
+              <button data-pos="center" type="button">Center</button>
+              <button data-pos="bottom" type="button" class="active">Bottom</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Horizontal align</label>
+            <div class="seg" id="alignSeg">
+              <button data-align="left" type="button">Left</button>
+              <button data-align="center" type="button" class="active">Center</button>
+              <button data-align="right" type="button">Right</button>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <footer>
@@ -255,9 +275,9 @@
      * Input : one 1920x1080 image (+ optional font file + a "preach title").
      * Output: 5 derived images, generated in-browser:
      *   1. title  — the image with the preach title drawn in the chosen font
-     *   2. dark   — the image, 30% darker
-     *   3. banner — center crop to 1920x600
-     *   4. panel  — center crop to 675x1080
+     *   2. dark   — the image, darkened by an adjustable % (slider on its card)
+     *   3. banner — "Midtown LED" — cover-cropped (no letterbox) to 1920x600
+     *   4. panel  — "Downtown LED" — cover-cropped (no letterbox) to 675x1080
      *   5. orig   — the untouched original image
      * ------------------------------------------------------------------- */
 
@@ -266,11 +286,11 @@
 
     // Output specs (order = display order). `kind` drives how each is rendered.
     const OUTPUTS = [
-      { id: "title",  kind: "title",  label: "Title slide",  w: OUT_W, h: OUT_H, suffix: "title"     },
-      { id: "dark",   kind: "dark",   label: "30% darker",   w: OUT_W, h: OUT_H, suffix: "dark30"    },
-      { id: "banner", kind: "crop",   label: "Banner crop",  w: 1920,  h: 600,   suffix: "1920x600"  },
-      { id: "panel",  kind: "crop",   label: "Side panel",   w: 675,   h: 1080,  suffix: "675x1080"  },
-      { id: "orig",   kind: "orig",   label: "Original",     w: OUT_W, h: OUT_H, suffix: "original"  },
+      { id: "title",  kind: "title",  label: "Title slide",   w: OUT_W, h: OUT_H, suffix: "title"     },
+      { id: "dark",   kind: "dark",   label: "Darker",        w: OUT_W, h: OUT_H, suffix: "dark"      },
+      { id: "banner", kind: "crop",   label: "Midtown LED",   w: 1920,  h: 600,   suffix: "midtown-led"},
+      { id: "panel",  kind: "crop",   label: "Downtown LED",  w: 675,   h: 1080,  suffix: "downtown-led"},
+      { id: "orig",   kind: "orig",   label: "Original",      w: OUT_W, h: OUT_H, suffix: "original"  },
     ];
 
     // --- Elements ----------------------------------------------------------
@@ -289,7 +309,7 @@
     const sizeInput   = document.getElementById("size");
     const sizeVal     = document.getElementById("sizeVal");
     const colorInput  = document.getElementById("color");
-    const shadowChk   = document.getElementById("shadow");
+    const outlineChk  = document.getElementById("outline");
     const posSeg      = document.getElementById("posSeg");
     const alignSeg    = document.getElementById("alignSeg");
 
@@ -297,10 +317,12 @@
     let originalFile = null;   // the File the user dropped (for byte-exact "original" download)
     let originalImg  = null;   // decoded <img>
     let baseCanvas   = null;   // normalized 1920x1080 "contain" (letterboxed) view of the input
+    let coverCanvas  = null;   // normalized 1920x1080 "cover" (no letterbox) view, for LED crops
     let customFamily = null;   // FontFace family name once a font is loaded
     let fontCounter  = 0;      // makes each uploaded font a fresh family
     let titlePos     = "bottom";
     let titleAlign   = "center";
+    let darkness     = 30;     // % darker for the "dark" output, adjustable via its card slider
     let cards        = {};     // id -> { canvas, dimEl, dlBtn }
 
     // --- Helpers -----------------------------------------------------------
@@ -317,8 +339,9 @@
 
     // Draw `img` into a 1920x1080 canvas using "contain" (scale to fit
     // entirely inside the frame, letterboxed with black bars on the sides
-    // that don't match the 16:9 aspect ratio). If the input is already
-    // 1920x1080 this is a 1:1 copy.
+    // that don't match the 16:9 aspect ratio). Used for the title slide and
+    // the darker output, where preserving the whole image matters. If the
+    // input is already 1920x1080 this is a 1:1 copy.
     function buildBase(img) {
       const c = document.createElement("canvas");
       c.width = OUT_W; c.height = OUT_H;
@@ -330,6 +353,24 @@
 
       const iw = img.naturalWidth, ih = img.naturalHeight;
       const scale = Math.min(OUT_W / iw, OUT_H / ih);
+      const dw = iw * scale, dh = ih * scale;
+      const dx = (OUT_W - dw) / 2, dy = (OUT_H - dh) / 2;
+      g.drawImage(img, dx, dy, dw, dh);
+      return c;
+    }
+
+    // Draw `img` into a 1920x1080 canvas using "cover" (fill the frame,
+    // center-cropping overflow — no letterbox bars). Used as the source for
+    // the Midtown/Downtown LED crops, which should never show black bars.
+    function buildCover(img) {
+      const c = document.createElement("canvas");
+      c.width = OUT_W; c.height = OUT_H;
+      const g = c.getContext("2d");
+      g.imageSmoothingEnabled = true;
+      g.imageSmoothingQuality = "high";
+
+      const iw = img.naturalWidth, ih = img.naturalHeight;
+      const scale = Math.max(OUT_W / iw, OUT_H / ih);
       const dw = iw * scale, dh = ih * scale;
       const dx = (OUT_W - dw) / 2, dy = (OUT_H - dh) / 2;
       g.drawImage(img, dx, dy, dw, dh);
@@ -383,19 +424,13 @@
       else if (titleAlign === "right") { ctx.textAlign = "right";  x = OUT_W - margin; }
       else                             { ctx.textAlign = "center"; x = OUT_W / 2; }
 
-      if (shadowChk.checked) {
-        ctx.shadowColor   = "rgba(0,0,0,0.6)";
-        ctx.shadowBlur    = size * 0.14;
-        ctx.shadowOffsetX = 0;
-        ctx.shadowOffsetY = Math.max(2, size * 0.04);
+      if (outlineChk.checked) {
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = "rgba(0,0,0,0.85)";
+        ctx.lineWidth = Math.max(2, size * 0.055);
+        lines.forEach((ln, i) => ctx.strokeText(ln, x, startY + i * lineHeight));
       }
       lines.forEach((ln, i) => ctx.fillText(ln, x, startY + i * lineHeight));
-
-      // reset shadow so it doesn't bleed into later draws
-      ctx.shadowColor = "transparent";
-      ctx.shadowBlur = 0;
-      ctx.shadowOffsetX = 0;
-      ctx.shadowOffsetY = 0;
     }
 
     // Render one output spec onto its card canvas.
@@ -414,15 +449,17 @@
       } else if (spec.kind === "dark") {
         canvas.width = OUT_W; canvas.height = OUT_H;
         ctx.drawImage(baseCanvas, 0, 0);
-        // Overlay black at 30% alpha => every pixel * 0.7 = "30% darker".
-        ctx.fillStyle = "rgba(0,0,0,0.3)";
+        // Overlay black at `darkness`% alpha => every pixel * (1 - darkness/100).
+        ctx.fillStyle = "rgba(0,0,0," + (darkness / 100) + ")";
         ctx.fillRect(0, 0, OUT_W, OUT_H);
-        card.dimEl.textContent = OUT_W + "×" + OUT_H;
+        card.dimEl.textContent = OUT_W + "×" + OUT_H + " · " + darkness + "% darker";
       } else if (spec.kind === "crop") {
         canvas.width = spec.w; canvas.height = spec.h;
         const sx = Math.round((OUT_W - spec.w) / 2);
         const sy = Math.round((OUT_H - spec.h) / 2);
-        ctx.drawImage(baseCanvas, sx, sy, spec.w, spec.h, 0, 0, spec.w, spec.h);
+        // Drawn from the "cover" canvas (no letterboxing) so LED crops are
+        // always fully filled with image, never black bars.
+        ctx.drawImage(coverCanvas, sx, sy, spec.w, spec.h, 0, 0, spec.w, spec.h);
         card.dimEl.textContent = spec.w + "×" + spec.h + " · center crop";
       } else if (spec.kind === "orig") {
         canvas.width = originalImg.naturalWidth;
@@ -440,7 +477,13 @@
     // Only the title slide depends on title/font controls — re-render just it.
     function renderTitleOnly() {
       if (!baseCanvas) return;
-      renderOne(OUTPUTS[0]);
+      renderOne(OUTPUTS.find((s) => s.id === "title"));
+    }
+
+    // Only the "dark" card depends on the darkness slider — re-render just it.
+    function renderDarkOnly() {
+      if (!baseCanvas) return;
+      renderOne(OUTPUTS.find((s) => s.id === "dark"));
     }
 
     // Build the output cards once, wiring per-card download buttons.
@@ -458,6 +501,27 @@
         const dim = document.createElement("span");
         caption.appendChild(strong);
         caption.appendChild(dim);
+        card.appendChild(caption);
+
+        if (spec.id === "dark") {
+          const row = document.createElement("div");
+          row.className = "row";
+          row.style.gap = "8px";
+          const slider = document.createElement("input");
+          slider.type = "range";
+          slider.min = "0"; slider.max = "90"; slider.value = String(darkness);
+          const val = document.createElement("span");
+          val.className = "val";
+          val.textContent = darkness + "%";
+          slider.addEventListener("input", () => {
+            darkness = parseInt(slider.value, 10);
+            val.textContent = darkness + "%";
+            renderDarkOnly();
+          });
+          row.appendChild(slider);
+          row.appendChild(val);
+          card.appendChild(row);
+        }
 
         const thumb = document.createElement("div");
         thumb.className = "thumb";
@@ -470,7 +534,6 @@
         dl.textContent = "Download PNG";
         dl.addEventListener("click", () => downloadOne(spec));
 
-        card.appendChild(caption);
         card.appendChild(thumb);
         card.appendChild(dl);
         grid.appendChild(card);
@@ -499,10 +562,11 @@
         triggerDownload(url, name + "-" + spec.suffix + ext, true);
         return;
       }
+      const suffix = spec.id === "dark" ? spec.suffix + darkness : spec.suffix;
       cards[spec.id].canvas.toBlob((blob) => {
         if (!blob) return;
         const url = URL.createObjectURL(blob);
-        triggerDownload(url, name + "-" + spec.suffix + ".png", true);
+        triggerDownload(url, name + "-" + suffix + ".png", true);
       }, "image/png");
     }
 
@@ -525,6 +589,7 @@
         originalFile = file;
         originalImg = img;
         baseCanvas = buildBase(img);
+        coverCanvas = buildCover(img);
         outputsPanel.classList.remove("hidden");
         renderAll();
         URL.revokeObjectURL(url);
@@ -603,7 +668,7 @@
 
     titleInput.addEventListener("input", renderTitleOnly);
     colorInput.addEventListener("input", renderTitleOnly);
-    shadowChk.addEventListener("change", renderTitleOnly);
+    outlineChk.addEventListener("change", renderTitleOnly);
     sizeInput.addEventListener("input", () => {
       sizeVal.textContent = sizeInput.value + "px";
       renderTitleOnly();

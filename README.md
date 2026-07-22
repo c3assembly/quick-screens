@@ -27,14 +27,20 @@ never leaves your machine, and every output is rendered client-side on a
 | # | Output        | Size        | Description                                            |
 |---|---------------|-------------|--------------------------------------------------------|
 | 1 | Title slide   | 1920×1080   | The image with the preach title drawn in the chosen font. |
-| 2 | 30% darker    | 1920×1080   | The image with brightness reduced by 30% (a black overlay at 30% alpha). |
-| 3 | Banner crop   | 1920×600    | Center crop of the image.                              |
-| 4 | Side panel    | 675×1080    | Center crop of the image.                              |
+| 2 | Darker        | 1920×1080   | The image with brightness reduced by an adjustable amount (0–90%, via a slider on the card). |
+| 3 | Midtown LED   | 1920×600    | Cover-cropped from center — always fully filled, never letterboxed. |
+| 4 | Downtown LED  | 675×1080    | Cover-cropped from center — always fully filled, never letterboxed. |
 | 5 | Original      | native      | The untouched source image (downloads the exact bytes you provided). |
 
-The title is adjustable: font size, color, drop shadow, vertical position
+The title is adjustable: font size, color, outline, vertical position
 (top / center / bottom) and horizontal alignment (left / center / right), with
 automatic word-wrapping to fit the frame.
+
+Note: the title slide and the darker output preserve the *whole* source image
+(scaled to fit, letterboxed with black bars if the aspect ratio isn't 16:9).
+The Midtown/Downtown LED crops instead scale to *cover* the frame so they're
+always fully filled with image — appropriate for LED displays where you don't
+want black bars.
 
 ## Usage
 
