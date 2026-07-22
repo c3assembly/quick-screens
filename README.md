@@ -16,7 +16,8 @@ never leaves your machine, and every output is rendered client-side on a
 **Inputs**
 
 1. A **1920×1080 image** (drop or click to choose; other sizes are scaled to
-   "cover" a 1920×1080 frame, and you'll get a warning).
+   fit inside a 1920×1080 frame — letterboxed with black bars — and you'll get
+   a warning).
 2. A **font** file — `.ttf`, `.otf`, `.woff`, or `.woff2` (optional; falls back
    to a selectable system font).
 3. A **preach title** — the text drawn onto the title slide.

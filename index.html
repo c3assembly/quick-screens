@@ -296,7 +296,7 @@
     // --- State -------------------------------------------------------------
     let originalFile = null;   // the File the user dropped (for byte-exact "original" download)
     let originalImg  = null;   // decoded <img>
-    let baseCanvas   = null;   // normalized 1920x1080 "cover" of the input
+    let baseCanvas   = null;   // normalized 1920x1080 "contain" (letterboxed) view of the input
     let customFamily = null;   // FontFace family name once a font is loaded
     let fontCounter  = 0;      // makes each uploaded font a fresh family
     let titlePos     = "bottom";
@@ -315,8 +315,10 @@
       return customFamily || sysFontSel.value;
     }
 
-    // Draw `img` into a 1920x1080 canvas using "cover" (fill frame, center-crop
-    // overflow). If the input is already 1920x1080 this is a 1:1 copy.
+    // Draw `img` into a 1920x1080 canvas using "contain" (scale to fit
+    // entirely inside the frame, letterboxed with black bars on the sides
+    // that don't match the 16:9 aspect ratio). If the input is already
+    // 1920x1080 this is a 1:1 copy.
     function buildBase(img) {
       const c = document.createElement("canvas");
       c.width = OUT_W; c.height = OUT_H;
@@ -327,7 +329,7 @@
       g.imageSmoothingQuality = "high";
 
       const iw = img.naturalWidth, ih = img.naturalHeight;
-      const scale = Math.max(OUT_W / iw, OUT_H / ih);
+      const scale = Math.min(OUT_W / iw, OUT_H / ih);
       const dw = iw * scale, dh = ih * scale;
       const dx = (OUT_W - dw) / 2, dy = (OUT_H - dh) / 2;
       g.drawImage(img, dx, dy, dw, dh);
@@ -532,8 +534,8 @@
           setStatus("Loaded " + w + "×" + h + " — all 5 outputs generated below.", "ok");
         } else {
           setStatus(
-            "Loaded " + w + "×" + h + ". Not 1920×1080 — it was scaled to “cover” a "
-            + OUT_W + "×" + OUT_H + " frame (center-cropped) for the derived outputs. The “Original” output is untouched.",
+            "Loaded " + w + "×" + h + ". Not 1920×1080 — it was scaled to fit inside a "
+            + OUT_W + "×" + OUT_H + " frame (letterboxed with black bars) for the derived outputs. The “Original” output is untouched.",
             "warn"
           );
         }
