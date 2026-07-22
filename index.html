@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quick Screens</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖥️</text></svg>" />
+  <style>
+    :root {
+      --bg: #14161a;
+      --panel: #1e2127;
+      --panel-2: #252932;
+      --border: #313641;
+      --text: #e7e9ee;
+      --muted: #9aa1ad;
+      --accent: #4f8cff;
+      --warn: #ffb454;
+      --ok: #5fd07a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+    }
+    h1 { font-size: 1.6rem; margin: 0 0 4px; }
+    .sub { color: var(--muted); margin: 0 0 28px; max-width: 720px; }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .panel h2 { font-size: 1.05rem; margin: 0 0 14px; }
+    #drop {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 36px 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color .15s, background .15s;
+    }
+    #drop:hover, #drop.drag {
+      border-color: var(--accent);
+      background: rgba(79,140,255,.06);
+    }
+    #drop p { margin: 6px 0; }
+    #drop .hint { color: var(--muted); font-size: .9rem; }
+    input[type="file"] { display: none; }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+    }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: .82rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+    .field .row { display: flex; align-items: center; gap: 10px; }
+    input[type="text"], select {
+      width: 100%;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: .95rem;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    input[type="color"] {
+      width: 44px; height: 36px; padding: 0;
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 8px; cursor: pointer;
+    }
+    input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); }
+    .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+    .seg button {
+      background: var(--panel-2); color: var(--muted); border: none;
+      padding: 8px 12px; cursor: pointer; font-size: .88rem;
+    }
+    .seg button.active { background: var(--accent); color: #fff; }
+    .val { color: var(--text); font-variant-numeric: tabular-nums; font-size: .9rem; min-width: 52px; text-align: right; }
+    .fontname { font-size: .85rem; color: var(--ok); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .btn {
+      display: inline-block;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-size: .95rem;
+      cursor: pointer;
+    }
+    .btn:disabled { opacity: .4; cursor: not-allowed; }
+    .btn.secondary { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+    .btn.small { padding: 7px 12px; font-size: .85rem; }
+
+    .status { margin: 14px 0 0; font-size: .92rem; min-height: 1.2em; }
+    .status.warn { color: var(--warn); }
+    .status.ok { color: var(--ok); }
+
+    .outputs-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap; margin-bottom: 16px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card .caption { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .card .caption strong { font-size: .98rem; }
+    .card .caption span { color: var(--muted); font-size: .8rem; font-variant-numeric: tabular-nums; }
+    .card .thumb {
+      width: 100%; display: flex; justify-content: center; align-items: center;
+      background: #000; border-radius: 6px; overflow: hidden; min-height: 90px;
+      /* checkerboard so black regions read as image, not empty page */
+      background-image:
+        linear-gradient(45deg, #0a0b0d 25%, transparent 25%),
+        linear-gradient(-45deg, #0a0b0d 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #0a0b0d 75%),
+        linear-gradient(-45deg, transparent 75%, #0a0b0d 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+    }
+    .card canvas { max-width: 100%; max-height: 320px; height: auto; display: block; }
+    .hidden { display: none; }
+    footer { color: var(--muted); font-size: .82rem; margin-top: 28px; }
+    footer a { color: var(--accent); }
+    code { background: var(--panel-2); padding: 1px 6px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Quick Screens</h1>
+    <p class="sub">
+      Drop a <strong>1920×1080</strong> image, add a font and a <strong>preach title</strong>, and get
+      every screen configuration at once — title slide, a 30%-darker background, a 1920×600 banner crop,
+      a 675×1080 side-panel crop, and the untouched original. Everything runs in your browser — nothing is uploaded.
+    </p>
+
+    <!-- 1. Image -->
+    <div class="panel">
+      <h2>1 · Image</h2>
+      <div id="drop">
+        <p><strong>Drop your image here</strong></p>
+        <p class="hint">or click to choose a file · ideal size 1920×1080 · PNG, JPG, WEBP…</p>
+        <input id="file" type="file" accept="image/*" />
+      </div>
+      <div id="status" class="status"></div>
+    </div>
+
+    <!-- 2. Title + font -->
+    <div class="panel">
+      <h2>2 · Preach title &amp; font</h2>
+      <div class="controls">
+        <div class="field" style="grid-column: 1 / -1;">
+          <label for="title">Preach title</label>
+          <input id="title" type="text" placeholder="e.g. The Prodigal Son" autocomplete="off" />
+        </div>
+
+        <div class="field">
+          <label>Font file (.ttf / .otf / .woff / .woff2)</label>
+          <div class="row">
+            <button id="fontBtn" class="btn secondary small" type="button">Choose font…</button>
+            <span id="fontName" class="fontname">Using system font</span>
+          </div>
+          <input id="fontFile" type="file" accept=".ttf,.otf,.woff,.woff2,font/*" />
+        </div>
+
+        <div class="field">
+          <label for="sysFont">System font (fallback)</label>
+          <select id="sysFont">
+            <option value='system-ui, sans-serif'>System UI (sans-serif)</option>
+            <option value='Georgia, "Times New Roman", serif'>Georgia (serif)</option>
+            <option value='"Times New Roman", serif'>Times New Roman</option>
+            <option value='Impact, "Arial Black", sans-serif'>Impact</option>
+            <option value='"Courier New", monospace'>Courier New (mono)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="size">Font size <span class="val" id="sizeVal">120px</span></label>
+          <input id="size" type="range" min="24" max="320" value="120" />
+        </div>
+
+        <div class="field">
+          <label>Color &amp; shadow</label>
+          <div class="row">
+            <input id="color" type="color" value="#ffffff" />
+            <label style="text-transform:none; color:var(--text); font-size:.9rem; display:flex; align-items:center; gap:6px;">
+              <input id="shadow" type="checkbox" checked /> Shadow
+            </label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Vertical position</label>
+          <div class="seg" id="posSeg">
+            <button data-pos="top" type="button">Top</button>
+            <button data-pos="center" type="button">Center</button>
+            <button data-pos="bottom" type="button" class="active">Bottom</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Horizontal align</label>
+          <div class="seg" id="alignSeg">
+            <button data-align="left" type="button">Left</button>
+            <button data-align="center" type="button" class="active">Center</button>
+            <button data-align="right" type="button">Right</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. Outputs -->
+    <div id="outputs" class="panel hidden">
+      <div class="outputs-head">
+        <h2 style="margin:0;">3 · Outputs</h2>
+        <button id="downloadAll" class="btn">Download all (5)</button>
+      </div>
+      <div class="grid" id="grid"><!-- cards injected here --></div>
+    </div>
+
+    <footer>
+      Fully client-side · adapted from
+      <a href="https://github.com/c3assembly/squish-left">squish-left</a> ·
+      <a href="https://github.com/c3assembly/quick-screens">source on GitHub</a>
+    </footer>
+  </div>
+
+  <script>
+    "use strict";
+
+    /* ---------------------------------------------------------------------
+     * Quick Screens — all rendering happens client-side on <canvas>.
+     * Input : one 1920x1080 image (+ optional font file + a "preach title").
+     * Output: 5 derived images, generated in-browser:
+     *   1. title  — the image with the preach title drawn in the chosen font
+     *   2. dark   — the image, 30% darker
+     *   3. banner — center crop to 1920x600
+     *   4. panel  — center crop to 675x1080
+     *   5. orig   — the untouched original image
+     * ------------------------------------------------------------------- */
+
+    const OUT_W = 1920;
+    const OUT_H = 1080;
+
+    // Output specs (order = display order). `kind` drives how each is rendered.
+    const OUTPUTS = [
+      { id: "title",  kind: "title",  label: "Title slide",  w: OUT_W, h: OUT_H, suffix: "title"     },
+      { id: "dark",   kind: "dark",   label: "30% darker",   w: OUT_W, h: OUT_H, suffix: "dark30"    },
+      { id: "banner", kind: "crop",   label: "Banner crop",  w: 1920,  h: 600,   suffix: "1920x600"  },
+      { id: "panel",  kind: "crop",   label: "Side panel",   w: 675,   h: 1080,  suffix: "675x1080"  },
+      { id: "orig",   kind: "orig",   label: "Original",     w: OUT_W, h: OUT_H, suffix: "original"  },
+    ];
+
+    // --- Elements ----------------------------------------------------------
+    const drop        = document.getElementById("drop");
+    const fileInput   = document.getElementById("file");
+    const statusEl    = document.getElementById("status");
+    const outputsPanel= document.getElementById("outputs");
+    const grid        = document.getElementById("grid");
+    const downloadAll = document.getElementById("downloadAll");
+
+    const titleInput  = document.getElementById("title");
+    const fontBtn     = document.getElementById("fontBtn");
+    const fontFile    = document.getElementById("fontFile");
+    const fontNameEl  = document.getElementById("fontName");
+    const sysFontSel  = document.getElementById("sysFont");
+    const sizeInput   = document.getElementById("size");
+    const sizeVal     = document.getElementById("sizeVal");
+    const colorInput  = document.getElementById("color");
+    const shadowChk   = document.getElementById("shadow");
+    const posSeg      = document.getElementById("posSeg");
+    const alignSeg    = document.getElementById("alignSeg");
+
+    // --- State -------------------------------------------------------------
+    let originalFile = null;   // the File the user dropped (for byte-exact "original" download)
+    let originalImg  = null;   // decoded <img>
+    let baseCanvas   = null;   // normalized 1920x1080 "cover" of the input
+    let customFamily = null;   // FontFace family name once a font is loaded
+    let fontCounter  = 0;      // makes each uploaded font a fresh family
+    let titlePos     = "bottom";
+    let titleAlign   = "center";
+    let cards        = {};     // id -> { canvas, dimEl, dlBtn }
+
+    // --- Helpers -----------------------------------------------------------
+    function setStatus(msg, kind) {
+      statusEl.textContent = msg;
+      statusEl.className = "status" + (kind ? " " + kind : "");
+    }
+    function baseName(name) {
+      return (name || "image").replace(/\.[^/.]+$/, "") || "image";
+    }
+    function currentFamily() {
+      return customFamily || sysFontSel.value;
+    }
+
+    // Draw `img` into a 1920x1080 canvas using "cover" (fill frame, center-crop
+    // overflow). If the input is already 1920x1080 this is a 1:1 copy.
+    function buildBase(img) {
+      const c = document.createElement("canvas");
+      c.width = OUT_W; c.height = OUT_H;
+      const g = c.getContext("2d");
+      g.fillStyle = "#000";
+      g.fillRect(0, 0, OUT_W, OUT_H);
+      g.imageSmoothingEnabled = true;
+      g.imageSmoothingQuality = "high";
+
+      const iw = img.naturalWidth, ih = img.naturalHeight;
+      const scale = Math.max(OUT_W / iw, OUT_H / ih);
+      const dw = iw * scale, dh = ih * scale;
+      const dx = (OUT_W - dw) / 2, dy = (OUT_H - dh) / 2;
+      g.drawImage(img, dx, dy, dw, dh);
+      return c;
+    }
+
+    // Word-wrap `text` to fit `maxWidth` using the ctx's current font.
+    function wrapLines(ctx, text, maxWidth) {
+      const words = text.split(/\s+/).filter(Boolean);
+      if (!words.length) return [];
+      const lines = [];
+      let cur = words[0];
+      for (let i = 1; i < words.length; i++) {
+        const test = cur + " " + words[i];
+        if (ctx.measureText(test).width <= maxWidth) {
+          cur = test;
+        } else {
+          lines.push(cur);
+          cur = words[i];
+        }
+      }
+      lines.push(cur);
+      return lines;
+    }
+
+    // Draw the preach title onto a full-frame (1920x1080) context.
+    function drawTitle(ctx) {
+      const text = titleInput.value.trim();
+      if (!text) return;
+
+      const size = parseInt(sizeInput.value, 10);
+      ctx.font = "700 " + size + "px " + currentFamily();
+      ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = colorInput.value;
+
+      const margin = 90;
+      const maxWidth = OUT_W - margin * 2;
+      const lines = wrapLines(ctx, text, maxWidth);
+      const lineHeight = size * 1.15;
+      const blockH = lines.length * lineHeight;
+
+      // Vertical anchor (top of first line's baseline).
+      let startY;
+      if (titlePos === "top")         startY = margin + size;
+      else if (titlePos === "center") startY = (OUT_H - blockH) / 2 + size;
+      else                            startY = OUT_H - margin - blockH + size; // bottom
+
+      // Horizontal anchor.
+      let x;
+      if (titleAlign === "left")       { ctx.textAlign = "left";   x = margin; }
+      else if (titleAlign === "right") { ctx.textAlign = "right";  x = OUT_W - margin; }
+      else                             { ctx.textAlign = "center"; x = OUT_W / 2; }
+
+      if (shadowChk.checked) {
+        ctx.shadowColor   = "rgba(0,0,0,0.6)";
+        ctx.shadowBlur    = size * 0.14;
+        ctx.shadowOffsetX = 0;
+        ctx.shadowOffsetY = Math.max(2, size * 0.04);
+      }
+      lines.forEach((ln, i) => ctx.fillText(ln, x, startY + i * lineHeight));
+
+      // reset shadow so it doesn't bleed into later draws
+      ctx.shadowColor = "transparent";
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetX = 0;
+      ctx.shadowOffsetY = 0;
+    }
+
+    // Render one output spec onto its card canvas.
+    function renderOne(spec) {
+      const card = cards[spec.id];
+      const canvas = card.canvas;
+      const ctx = canvas.getContext("2d");
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+
+      if (spec.kind === "title") {
+        canvas.width = OUT_W; canvas.height = OUT_H;
+        ctx.drawImage(baseCanvas, 0, 0);
+        drawTitle(ctx);
+        card.dimEl.textContent = OUT_W + "×" + OUT_H;
+      } else if (spec.kind === "dark") {
+        canvas.width = OUT_W; canvas.height = OUT_H;
+        ctx.drawImage(baseCanvas, 0, 0);
+        // Overlay black at 30% alpha => every pixel * 0.7 = "30% darker".
+        ctx.fillStyle = "rgba(0,0,0,0.3)";
+        ctx.fillRect(0, 0, OUT_W, OUT_H);
+        card.dimEl.textContent = OUT_W + "×" + OUT_H;
+      } else if (spec.kind === "crop") {
+        canvas.width = spec.w; canvas.height = spec.h;
+        const sx = Math.round((OUT_W - spec.w) / 2);
+        const sy = Math.round((OUT_H - spec.h) / 2);
+        ctx.drawImage(baseCanvas, sx, sy, spec.w, spec.h, 0, 0, spec.w, spec.h);
+        card.dimEl.textContent = spec.w + "×" + spec.h + " · center crop";
+      } else if (spec.kind === "orig") {
+        canvas.width = originalImg.naturalWidth;
+        canvas.height = originalImg.naturalHeight;
+        ctx.drawImage(originalImg, 0, 0);
+        card.dimEl.textContent = originalImg.naturalWidth + "×" + originalImg.naturalHeight + " · untouched";
+      }
+    }
+
+    function renderAll() {
+      if (!baseCanvas) return;
+      OUTPUTS.forEach(renderOne);
+    }
+
+    // Only the title slide depends on title/font controls — re-render just it.
+    function renderTitleOnly() {
+      if (!baseCanvas) return;
+      renderOne(OUTPUTS[0]);
+    }
+
+    // Build the output cards once, wiring per-card download buttons.
+    function buildCards() {
+      grid.innerHTML = "";
+      cards = {};
+      OUTPUTS.forEach((spec) => {
+        const card = document.createElement("div");
+        card.className = "card";
+
+        const caption = document.createElement("div");
+        caption.className = "caption";
+        const strong = document.createElement("strong");
+        strong.textContent = spec.label;
+        const dim = document.createElement("span");
+        caption.appendChild(strong);
+        caption.appendChild(dim);
+
+        const thumb = document.createElement("div");
+        thumb.className = "thumb";
+        const canvas = document.createElement("canvas");
+        canvas.width = spec.w; canvas.height = spec.h;
+        thumb.appendChild(canvas);
+
+        const dl = document.createElement("button");
+        dl.className = "btn secondary small";
+        dl.textContent = "Download PNG";
+        dl.addEventListener("click", () => downloadOne(spec));
+
+        card.appendChild(caption);
+        card.appendChild(thumb);
+        card.appendChild(dl);
+        grid.appendChild(card);
+
+        cards[spec.id] = { canvas, dimEl: dim, dlBtn: dl };
+      });
+    }
+
+    // --- Download ----------------------------------------------------------
+    function triggerDownload(href, filename, revoke) {
+      const a = document.createElement("a");
+      a.href = href;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      if (revoke) setTimeout(() => URL.revokeObjectURL(href), 2000);
+    }
+
+    function downloadOne(spec) {
+      const name = baseName(originalFile && originalFile.name);
+      // "Original" downloads the exact bytes the user provided (lossless).
+      if (spec.kind === "orig" && originalFile) {
+        const url = URL.createObjectURL(originalFile);
+        const ext = (originalFile.name.match(/\.[^/.]+$/) || [".png"])[0];
+        triggerDownload(url, name + "-" + spec.suffix + ext, true);
+        return;
+      }
+      cards[spec.id].canvas.toBlob((blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        triggerDownload(url, name + "-" + spec.suffix + ".png", true);
+      }, "image/png");
+    }
+
+    // Download all five, staggered so browsers don't drop rapid-fire clicks.
+    function downloadAllOutputs() {
+      OUTPUTS.forEach((spec, i) => setTimeout(() => downloadOne(spec), i * 350));
+    }
+
+    // --- Input handling ----------------------------------------------------
+    function handleFile(file) {
+      if (!file) return;
+      if (!file.type.startsWith("image/")) {
+        setStatus("Please choose an image file.", "warn");
+        return;
+      }
+      setStatus("Loading…");
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        originalFile = file;
+        originalImg = img;
+        baseCanvas = buildBase(img);
+        outputsPanel.classList.remove("hidden");
+        renderAll();
+        URL.revokeObjectURL(url);
+
+        const w = img.naturalWidth, h = img.naturalHeight;
+        if (w === OUT_W && h === OUT_H) {
+          setStatus("Loaded " + w + "×" + h + " — all 5 outputs generated below.", "ok");
+        } else {
+          setStatus(
+            "Loaded " + w + "×" + h + ". Not 1920×1080 — it was scaled to “cover” a "
+            + OUT_W + "×" + OUT_H + " frame (center-cropped) for the derived outputs. The “Original” output is untouched.",
+            "warn"
+          );
+        }
+      };
+      img.onerror = () => {
+        setStatus("Could not load that image. Is the file valid?", "warn");
+        URL.revokeObjectURL(url);
+      };
+      img.src = url;
+    }
+
+    async function handleFontFile(file) {
+      if (!file) return;
+      try {
+        setStatus("Loading font…");
+        const buf = await file.arrayBuffer();
+        const family = "QSUserFont" + (++fontCounter);
+        const face = new FontFace(family, buf);
+        await face.load();
+        document.fonts.add(face);
+        customFamily = family;
+        fontNameEl.textContent = file.name;
+        fontNameEl.style.color = "var(--ok)";
+        renderTitleOnly();
+        setStatus("Font “" + file.name + "” loaded.", "ok");
+      } catch (err) {
+        fontNameEl.textContent = "Font failed to load — using system font";
+        fontNameEl.style.color = "var(--warn)";
+        setStatus("Could not load that font file (" + (err && err.message ? err.message : "unknown error") + ").", "warn");
+      }
+    }
+
+    // --- Wiring ------------------------------------------------------------
+    buildCards();
+
+    drop.addEventListener("click", () => fileInput.click());
+    fileInput.addEventListener("change", (e) => {
+      handleFile(e.target.files[0]);
+      fileInput.value = "";
+    });
+    ["dragenter", "dragover"].forEach((evt) =>
+      drop.addEventListener(evt, (e) => { e.preventDefault(); drop.classList.add("drag"); })
+    );
+    ["dragleave", "drop"].forEach((evt) =>
+      drop.addEventListener(evt, (e) => { e.preventDefault(); drop.classList.remove("drag"); })
+    );
+    drop.addEventListener("drop", (e) => {
+      const file = e.dataTransfer.files && e.dataTransfer.files[0];
+      handleFile(file);
+    });
+
+    fontBtn.addEventListener("click", () => fontFile.click());
+    fontFile.addEventListener("change", (e) => {
+      handleFontFile(e.target.files[0]);
+      fontFile.value = "";
+    });
+    sysFontSel.addEventListener("change", renderTitleOnly);
+
+    titleInput.addEventListener("input", renderTitleOnly);
+    colorInput.addEventListener("input", renderTitleOnly);
+    shadowChk.addEventListener("change", renderTitleOnly);
+    sizeInput.addEventListener("input", () => {
+      sizeVal.textContent = sizeInput.value + "px";
+      renderTitleOnly();
+    });
+
+    posSeg.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-pos]");
+      if (!btn) return;
+      titlePos = btn.dataset.pos;
+      [...posSeg.children].forEach((b) => b.classList.toggle("active", b === btn));
+      renderTitleOnly();
+    });
+    alignSeg.addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-align]");
+      if (!btn) return;
+      titleAlign = btn.dataset.align;
+      [...alignSeg.children].forEach((b) => b.classList.toggle("active", b === btn));
+      renderTitleOnly();
+    });
+
+    downloadAll.addEventListener("click", downloadAllOutputs);
+  </script>
+</body>
+</html>
