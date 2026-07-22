@@ -35,6 +35,16 @@
     }
     h1 { font-size: 1.6rem; margin: 0 0 4px; }
     .sub { color: var(--muted); margin: 0 0 28px; max-width: 720px; }
+    .no-ai {
+      display: inline-block;
+      color: var(--ok);
+      background: rgba(95,208,122,.1);
+      border: 1px solid rgba(95,208,122,.3);
+      border-radius: 999px;
+      font-size: .82rem;
+      padding: 4px 12px;
+      margin: 0 0 12px;
+    }
     .panel {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -91,6 +101,16 @@
       font-size: .95rem;
     }
     input[type="range"] { width: 100%; accent-color: var(--accent); }
+    /* Vertical sliders: modern cross-browser approach via writing-mode
+       (Chrome/Firefox/Safari all honor this on <input type="range">),
+       rather than the non-standard -webkit-appearance: slider-vertical. */
+    input[type="range"].v-slider {
+      writing-mode: vertical-lr;
+      direction: rtl;
+      width: 6px;
+      height: 100px;
+      margin: 0 auto;
+    }
     input[type="color"] {
       width: 44px; height: 36px; padding: 0;
       background: var(--panel-2); border: 1px solid var(--border);
@@ -128,11 +148,51 @@
       display: flex; align-items: center; justify-content: space-between;
       gap: 12px; flex-wrap: wrap; margin-bottom: 16px;
     }
-    .grid {
+
+    /* 3x3 output matrix: columns = Full / Midtown LED / Downtown LED,
+       rows = Title / Darker / Original. A leading label column/row marks
+       what each row and column mean. */
+    .matrix {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 14px;
+      grid-template-columns: 84px repeat(3, 1fr);
+      gap: 10px;
+      align-items: stretch;
     }
+    .matrix .col-head, .matrix .row-head, .matrix .corner {
+      display: flex; align-items: center; justify-content: center;
+      text-align: center;
+      color: var(--muted);
+      font-size: .78rem;
+      text-transform: uppercase;
+      letter-spacing: .03em;
+    }
+    .matrix .col-head {
+      flex-direction: column;
+      gap: 2px;
+    }
+    .matrix .col-head .seg button { font-size: .72rem; padding: 4px 8px; text-transform: none; letter-spacing: normal; }
+    .matrix .row-head {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      justify-content: center;
+      font-weight: 600;
+      color: var(--text);
+    }
+    /* Darker row's row-head also carries the shared slider (nested in the
+       same grid cell, not a separate grid item, so the 3 cards stay
+       aligned) — switch that cell to a normal (non-rotated) column layout. */
+    .matrix .row-head.row-head-slider {
+      writing-mode: initial;
+      transform: none;
+      flex-direction: column;
+      gap: 6px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 6px;
+    }
+    .row-head-slider .sun-moon { font-size: .9rem; line-height: 1; }
+    .row-head-slider .val { font-size: .72rem; min-width: 0; }
     .card {
       background: var(--panel-2);
       border: 1px solid var(--border);
@@ -143,11 +203,18 @@
       gap: 8px;
     }
     .card .caption { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-    .card .caption strong { font-size: .88rem; }
-    .card .caption span { color: var(--muted); font-size: .74rem; font-variant-numeric: tabular-nums; }
+    .card .caption strong { font-size: .84rem; }
+    .card .caption span { color: var(--muted); font-size: .72rem; font-variant-numeric: tabular-nums; }
+    /* Title-row cards: the font-size slider sits at the left, thumbnail fills the rest. */
+    .card .body { display: flex; align-items: stretch; gap: 8px; }
+    .card .body .size-slider {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 4px; flex: 0 0 auto;
+    }
+    .card .body .size-slider .val { font-size: .68rem; min-width: 0; }
     .card .thumb {
       width: 100%; display: flex; justify-content: center; align-items: center;
-      background: #000; border-radius: 6px; overflow: hidden; min-height: 90px;
+      background: #000; border-radius: 6px; overflow: hidden; min-height: 70px;
       /* checkerboard so black regions read as image, not empty page */
       background-image:
         linear-gradient(45deg, #0a0b0d 25%, transparent 25%),
@@ -157,8 +224,17 @@
       background-size: 20px 20px;
       background-position: 0 0, 0 10px, 10px -10px, -10px 0;
     }
-    .card canvas { max-width: 100%; max-height: 200px; height: auto; display: block; }
+    .card canvas { max-width: 100%; max-height: 160px; height: auto; display: block; }
     .hidden { display: none; }
+    @media (max-width: 700px) {
+      .matrix { grid-template-columns: 1fr; }
+      .matrix .col-head, .matrix .corner { display: none; }
+      .matrix .row-head {
+        writing-mode: initial; transform: none; justify-content: flex-start;
+        font-size: .95rem; margin-top: 8px;
+      }
+      .matrix .row-head.row-head-slider { flex-direction: row; justify-content: center; }
+    }
     footer { color: var(--muted); font-size: .82rem; margin-top: 28px; }
     footer a { color: var(--accent); }
     code { background: var(--panel-2); padding: 1px 6px; border-radius: 4px; }
@@ -167,20 +243,22 @@
 <body>
   <div class="wrap">
     <h1>Quick Screens</h1>
+    <p class="no-ai">This app uses 0% AI. It only cuts ✂️ and types ⌨️.</p>
     <p class="sub">
       Drop a <strong>1920×1080</strong> image, add a font and a <strong>preach title</strong>, and get
-      every screen configuration at once — title slide, an adjustable-darkness background, a 1920×600
-      <strong>Midtown LED</strong> crop, a 675×1080 <strong>Downtown LED</strong> crop, and the untouched
-      original. Everything runs in your browser — nothing is uploaded.
+      a 3×3 grid of every combination you need: <strong>Title / Darker / Original</strong> treatments,
+      each cropped to <strong>Full</strong> (1920×1080), <strong>Midtown LED</strong> (1920×600), and
+      <strong>Downtown LED</strong> (675×1080). Everything runs in your browser — nothing is uploaded.
     </p>
 
-    <!-- Outputs render above the input panels -->
+    <!-- Outputs render above the input panels: a 3x3 matrix of
+         Title / Darker / Original rows x Full / Midtown LED / Downtown LED columns -->
     <div id="outputs" class="panel hidden">
       <div class="outputs-head">
         <h2 style="margin:0;">Outputs</h2>
-        <button id="downloadAll" class="btn">Download all (5)</button>
+        <button id="downloadAll" class="btn">Download all (9)</button>
       </div>
-      <div class="grid" id="grid"><!-- cards injected here --></div>
+      <div class="matrix" id="matrix"><!-- cards + labels injected here --></div>
     </div>
 
     <div class="split">
@@ -202,6 +280,7 @@
           <div class="field" style="grid-column: 1 / -1;">
             <label for="title">Preach title</label>
             <input id="title" type="text" placeholder="e.g. The Prodigal Son" autocomplete="off" />
+            <span class="hint" style="margin-top:2px;">Font size is set per-column — use the vertical slider on each Title-row card below.</span>
           </div>
 
           <div class="field">
@@ -222,11 +301,6 @@
               <option value='Impact, "Arial Black", sans-serif'>Impact</option>
               <option value='"Courier New", monospace'>Courier New (mono)</option>
             </select>
-          </div>
-
-          <div class="field">
-            <label for="size">Font size <span class="val" id="sizeVal">120px</span></label>
-            <input id="size" type="range" min="24" max="320" value="120" />
           </div>
 
           <div class="field">
@@ -273,24 +347,38 @@
     /* ---------------------------------------------------------------------
      * Quick Screens — all rendering happens client-side on <canvas>.
      * Input : one 1920x1080 image (+ optional font file + a "preach title").
-     * Output: 5 derived images, generated in-browser:
-     *   1. title  — the image with the preach title drawn in the chosen font
-     *   2. dark   — the image, darkened by an adjustable % (slider on its card)
-     *   3. banner — "Midtown LED" — cover-cropped (no letterbox) to 1920x600
-     *   4. panel  — "Downtown LED" — cover-cropped (no letterbox) to 675x1080
-     *   5. orig   — the untouched original image
+     * Output: a 3x3 matrix, columns = frame size, rows = treatment:
+     *
+     *              Full (1920x1080)   Midtown LED (1920x600)   Downtown LED (675x1080)
+     *   Title      title in font,     same, cropped            same, cropped
+     *              cropped from a
+     *              1920x1080 render
+     *   Darker     cover-cropped,     same, cropped             same, cropped
+     *              darkened by one
+     *              shared % slider
+     *   Original   cover-cropped,     same, cropped             same, cropped
+     *              untouched
+     *
+     * All crops are "cover" (fill the frame, center-crop overflow) — no
+     * letterbox bars anywhere in the matrix.
      * ------------------------------------------------------------------- */
 
     const OUT_W = 1920;
     const OUT_H = 1080;
 
-    // Output specs (order = display order). `kind` drives how each is rendered.
-    const OUTPUTS = [
-      { id: "title",  kind: "title",  label: "Title slide",   w: OUT_W, h: OUT_H, suffix: "title"     },
-      { id: "dark",   kind: "dark",   label: "Darker",        w: OUT_W, h: OUT_H, suffix: "dark"      },
-      { id: "banner", kind: "crop",   label: "Midtown LED",   w: 1920,  h: 600,   suffix: "midtown-led"},
-      { id: "panel",  kind: "crop",   label: "Downtown LED",  w: 675,   h: 1080,  suffix: "downtown-led"},
-      { id: "orig",   kind: "orig",   label: "Original",      w: OUT_W, h: OUT_H, suffix: "original"  },
+    // Matrix columns: each is a frame size, cropped from the shared
+    // 1920x1080 "cover" canvas for that row.
+    const COLUMNS = [
+      { id: "full",     label: "Full",         w: OUT_W, h: OUT_H, suffix: "full"          },
+      { id: "midtown",  label: "Midtown LED",  w: 1920,  h: 600,   suffix: "midtown-led"    },
+      { id: "downtown", label: "Downtown LED", w: 675,   h: 1080,  suffix: "downtown-led"   },
+    ];
+
+    // Matrix rows: each is a treatment applied before the column crop.
+    const ROWS = [
+      { id: "title", label: "Title",    suffix: "title"    },
+      { id: "dark",  label: "Darker",   suffix: "dark"     },
+      { id: "orig",  label: "Original", suffix: "original" },
     ];
 
     // --- Elements ----------------------------------------------------------
@@ -298,7 +386,7 @@
     const fileInput   = document.getElementById("file");
     const statusEl    = document.getElementById("status");
     const outputsPanel= document.getElementById("outputs");
-    const grid        = document.getElementById("grid");
+    const matrixEl    = document.getElementById("matrix");
     const downloadAll = document.getElementById("downloadAll");
 
     const titleInput  = document.getElementById("title");
@@ -306,24 +394,24 @@
     const fontFile    = document.getElementById("fontFile");
     const fontNameEl  = document.getElementById("fontName");
     const sysFontSel  = document.getElementById("sysFont");
-    const sizeInput   = document.getElementById("size");
-    const sizeVal     = document.getElementById("sizeVal");
     const colorInput  = document.getElementById("color");
     const outlineChk  = document.getElementById("outline");
     const posSeg      = document.getElementById("posSeg");
     const alignSeg    = document.getElementById("alignSeg");
 
     // --- State -------------------------------------------------------------
-    let originalFile = null;   // the File the user dropped (for byte-exact "original" download)
+    let originalFile = null;   // the File the user dropped (for byte-exact download)
     let originalImg  = null;   // decoded <img>
-    let baseCanvas   = null;   // normalized 1920x1080 "contain" (letterboxed) view of the input
-    let coverCanvas  = null;   // normalized 1920x1080 "cover" (no letterbox) view, for LED crops
+    let coverCanvas  = null;   // normalized 1920x1080 "cover" (no letterbox) view of the input;
+                               // every column crop for the Darker and Original rows comes from this
     let customFamily = null;   // FontFace family name once a font is loaded
     let fontCounter  = 0;      // makes each uploaded font a fresh family
     let titlePos     = "bottom";
     let titleAlign   = "center";
-    let darkness     = 30;     // % darker for the "dark" output, adjustable via its card slider
-    let cards        = {};     // id -> { canvas, dimEl, dlBtn }
+    let darkness     = 30;     // % darker for the whole Darker row, adjustable via its shared slider
+    let titleSizes   = { full: 120, midtown: 90, downtown: 90 }; // per-column font size (px), Title row only
+    let midtownAnchor = "center"; // "top" | "center" | "bottom" — where the 1920x600 crop sits in the 1920x1080 source
+    let cards        = {};     // "row:col" -> { canvas, dimEl }
 
     // --- Helpers -----------------------------------------------------------
     function setStatus(msg, kind) {
@@ -337,31 +425,10 @@
       return customFamily || sysFontSel.value;
     }
 
-    // Draw `img` into a 1920x1080 canvas using "contain" (scale to fit
-    // entirely inside the frame, letterboxed with black bars on the sides
-    // that don't match the 16:9 aspect ratio). Used for the title slide and
-    // the darker output, where preserving the whole image matters. If the
-    // input is already 1920x1080 this is a 1:1 copy.
-    function buildBase(img) {
-      const c = document.createElement("canvas");
-      c.width = OUT_W; c.height = OUT_H;
-      const g = c.getContext("2d");
-      g.fillStyle = "#000";
-      g.fillRect(0, 0, OUT_W, OUT_H);
-      g.imageSmoothingEnabled = true;
-      g.imageSmoothingQuality = "high";
-
-      const iw = img.naturalWidth, ih = img.naturalHeight;
-      const scale = Math.min(OUT_W / iw, OUT_H / ih);
-      const dw = iw * scale, dh = ih * scale;
-      const dx = (OUT_W - dw) / 2, dy = (OUT_H - dh) / 2;
-      g.drawImage(img, dx, dy, dw, dh);
-      return c;
-    }
-
     // Draw `img` into a 1920x1080 canvas using "cover" (fill the frame,
-    // center-cropping overflow — no letterbox bars). Used as the source for
-    // the Midtown/Downtown LED crops, which should never show black bars.
+    // center-cropping overflow — no letterbox bars). This is the shared
+    // source every matrix cell crops from, so nothing in the grid ever
+    // shows black bars.
     function buildCover(img) {
       const c = document.createElement("canvas");
       c.width = OUT_W; c.height = OUT_H;
@@ -396,12 +463,11 @@
       return lines;
     }
 
-    // Draw the preach title onto a full-frame (1920x1080) context.
-    function drawTitle(ctx) {
+    // Draw the preach title onto a full-frame (1920x1080) context at `size`px.
+    function drawTitle(ctx, size) {
       const text = titleInput.value.trim();
       if (!text) return;
 
-      const size = parseInt(sizeInput.value, 10);
       ctx.font = "700 " + size + "px " + currentFamily();
       ctx.textBaseline = "alphabetic";
       ctx.fillStyle = colorInput.value;
@@ -433,112 +499,234 @@
       lines.forEach((ln, i) => ctx.fillText(ln, x, startY + i * lineHeight));
     }
 
-    // Render one output spec onto its card canvas.
-    function renderOne(spec) {
-      const card = cards[spec.id];
+    // Build the shared full-frame (1920x1080) source for the Darker/Original
+    // rows: the cover-cropped image, optionally darkened, before any
+    // column-crop is taken from it. (The Title row builds its own per-column
+    // source instead, since font size varies per column — see renderTitleCell.)
+    function buildRowSource(rowId) {
+      const c = document.createElement("canvas");
+      c.width = OUT_W; c.height = OUT_H;
+      const ctx = c.getContext("2d");
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(coverCanvas, 0, 0);
+
+      if (rowId === "dark") {
+        ctx.fillStyle = "rgba(0,0,0," + (darkness / 100) + ")";
+        ctx.fillRect(0, 0, OUT_W, OUT_H);
+      }
+      // "orig" needs no extra treatment — coverCanvas alone is the source.
+      return c;
+    }
+
+    // Render one (row, column) cell by cropping `rowSource` to the column's frame.
+    function renderCell(row, col, rowSource) {
+      const card = cards[row.id + ":" + col.id];
       const canvas = card.canvas;
+      canvas.width = col.w; canvas.height = col.h;
       const ctx = canvas.getContext("2d");
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
 
-      if (spec.kind === "title") {
-        canvas.width = OUT_W; canvas.height = OUT_H;
-        ctx.drawImage(baseCanvas, 0, 0);
-        drawTitle(ctx);
-        card.dimEl.textContent = OUT_W + "×" + OUT_H;
-      } else if (spec.kind === "dark") {
-        canvas.width = OUT_W; canvas.height = OUT_H;
-        ctx.drawImage(baseCanvas, 0, 0);
-        // Overlay black at `darkness`% alpha => every pixel * (1 - darkness/100).
-        ctx.fillStyle = "rgba(0,0,0," + (darkness / 100) + ")";
-        ctx.fillRect(0, 0, OUT_W, OUT_H);
-        card.dimEl.textContent = OUT_W + "×" + OUT_H + " · " + darkness + "% darker";
-      } else if (spec.kind === "crop") {
-        canvas.width = spec.w; canvas.height = spec.h;
-        const sx = Math.round((OUT_W - spec.w) / 2);
-        const sy = Math.round((OUT_H - spec.h) / 2);
-        // Drawn from the "cover" canvas (no letterboxing) so LED crops are
-        // always fully filled with image, never black bars.
-        ctx.drawImage(coverCanvas, sx, sy, spec.w, spec.h, 0, 0, spec.w, spec.h);
-        card.dimEl.textContent = spec.w + "×" + spec.h + " · center crop";
-      } else if (spec.kind === "orig") {
-        canvas.width = originalImg.naturalWidth;
-        canvas.height = originalImg.naturalHeight;
-        ctx.drawImage(originalImg, 0, 0);
-        card.dimEl.textContent = originalImg.naturalWidth + "×" + originalImg.naturalHeight + " · untouched";
+      const sx = Math.round((OUT_W - col.w) / 2);
+      let sy = Math.round((OUT_H - col.h) / 2);
+      if (col.id === "midtown") {
+        if (midtownAnchor === "top") sy = 0;
+        else if (midtownAnchor === "bottom") sy = OUT_H - col.h;
       }
+      ctx.drawImage(rowSource, sx, sy, col.w, col.h, 0, 0, col.w, col.h);
+
+      let dim = col.w + "×" + col.h;
+      if (row.id === "dark") dim += " · " + darkness + "% darker";
+      else if (row.id === "orig") dim += " · untouched";
+      card.dimEl.textContent = dim;
+    }
+
+    // Render one Title-row cell using that column's own font size.
+    function renderTitleCell(col) {
+      const c = document.createElement("canvas");
+      c.width = OUT_W; c.height = OUT_H;
+      const ctx = c.getContext("2d");
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(coverCanvas, 0, 0);
+      drawTitle(ctx, titleSizes[col.id]);
+      renderCell(ROWS.find((r) => r.id === "title"), col, c);
+    }
+
+    function renderRow(rowId) {
+      if (!coverCanvas) return;
+      if (rowId === "title") {
+        COLUMNS.forEach(renderTitleCell);
+        return;
+      }
+      const row = ROWS.find((r) => r.id === rowId);
+      const rowSource = buildRowSource(rowId);
+      COLUMNS.forEach((col) => renderCell(row, col, rowSource));
     }
 
     function renderAll() {
-      if (!baseCanvas) return;
-      OUTPUTS.forEach(renderOne);
+      if (!coverCanvas) return;
+      ROWS.forEach((row) => renderRow(row.id));
     }
 
-    // Only the title slide depends on title/font controls — re-render just it.
-    function renderTitleOnly() {
-      if (!baseCanvas) return;
-      renderOne(OUTPUTS.find((s) => s.id === "title"));
+    // Only the Title row depends on title/font controls — re-render just it.
+    function renderTitleOnly() { renderRow("title"); }
+
+    // Re-render a single Title-row column (its own font-size slider moved).
+    function renderTitleColumnOnly(colId) {
+      if (!coverCanvas) return;
+      renderTitleCell(COLUMNS.find((c) => c.id === colId));
     }
 
-    // Only the "dark" card depends on the darkness slider — re-render just it.
-    function renderDarkOnly() {
-      if (!baseCanvas) return;
-      renderOne(OUTPUTS.find((s) => s.id === "dark"));
-    }
+    // Only the Darker row depends on the shared darkness slider.
+    function renderDarkOnly() { renderRow("dark"); }
 
-    // Build the output cards once, wiring per-card download buttons.
+    // Build the 3x3 grid of cards once (plus column/row labels and the
+    // shared darkness slider for the Darker row), wiring per-card downloads.
     function buildCards() {
-      grid.innerHTML = "";
+      matrixEl.innerHTML = "";
       cards = {};
-      OUTPUTS.forEach((spec) => {
-        const card = document.createElement("div");
-        card.className = "card";
 
-        const caption = document.createElement("div");
-        caption.className = "caption";
-        const strong = document.createElement("strong");
-        strong.textContent = spec.label;
-        const dim = document.createElement("span");
-        caption.appendChild(strong);
-        caption.appendChild(dim);
-        card.appendChild(caption);
+      // Corner + column headers.
+      matrixEl.appendChild(document.createElement("div")).className = "corner";
+      COLUMNS.forEach((col) => {
+        const h = document.createElement("div");
+        h.className = "col-head";
+        h.textContent = col.label + " (" + col.w + "×" + col.h + ")";
 
-        if (spec.id === "dark") {
-          const row = document.createElement("div");
-          row.className = "row";
-          row.style.gap = "8px";
+        // Midtown has vertical slack (600px crop out of a 1080px-tall
+        // source) — let the user choose where that crop window sits.
+        if (col.id === "midtown") {
+          const seg = document.createElement("div");
+          seg.className = "seg";
+          seg.style.marginTop = "6px";
+          [["top", "Top"], ["center", "Mid"], ["bottom", "Bot"]].forEach(([val, label]) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.textContent = label;
+            btn.className = val === midtownAnchor ? "active" : "";
+            btn.addEventListener("click", () => {
+              midtownAnchor = val;
+              [...seg.children].forEach((b) => b.classList.remove("active"));
+              btn.classList.add("active");
+              renderAll();
+            });
+            seg.appendChild(btn);
+          });
+          h.appendChild(seg);
+        }
+
+        matrixEl.appendChild(h);
+      });
+
+      ROWS.forEach((row) => {
+        // Exactly one grid item per row occupies the leftmost (row-head)
+        // column: the row label, plus — for the Darker row — its shared
+        // slider nested inside the same cell (not a separate grid item,
+        // which would push the 3 cards out of alignment).
+        const rowHead = document.createElement("div");
+        rowHead.className = "row-head";
+        if (row.id === "dark") rowHead.classList.add("row-head-slider");
+
+        const label = document.createElement("span");
+        label.textContent = row.label;
+        rowHead.appendChild(label);
+
+        // Darker row: one shared slider as a narrow strip at the leftmost
+        // part of the row (in the row-head's column), instead of per-card.
+        // The slider's raw value is brightness (0-90, higher = brighter) so
+        // that on this vertical control, up = ☀️ brighter, down = 🌑 darker
+        // — darkness is derived as the inverse.
+        if (row.id === "dark") {
+          const sun = document.createElement("span");
+          sun.className = "sun-moon";
+          sun.textContent = "☀️";
+
           const slider = document.createElement("input");
           slider.type = "range";
-          slider.min = "0"; slider.max = "90"; slider.value = String(darkness);
+          slider.className = "v-slider";
+          slider.min = "0"; slider.max = "90"; slider.value = String(90 - darkness);
+
+          const moon = document.createElement("span");
+          moon.className = "sun-moon";
+          moon.textContent = "🌑";
+
           const val = document.createElement("span");
           val.className = "val";
           val.textContent = darkness + "%";
           slider.addEventListener("input", () => {
-            darkness = parseInt(slider.value, 10);
+            darkness = 90 - parseInt(slider.value, 10);
             val.textContent = darkness + "%";
             renderDarkOnly();
           });
-          row.appendChild(slider);
-          row.appendChild(val);
-          card.appendChild(row);
+          rowHead.appendChild(sun);
+          rowHead.appendChild(slider);
+          rowHead.appendChild(moon);
+          rowHead.appendChild(val);
         }
 
-        const thumb = document.createElement("div");
-        thumb.className = "thumb";
-        const canvas = document.createElement("canvas");
-        canvas.width = spec.w; canvas.height = spec.h;
-        thumb.appendChild(canvas);
+        matrixEl.appendChild(rowHead);
 
-        const dl = document.createElement("button");
-        dl.className = "btn secondary small";
-        dl.textContent = "Download PNG";
-        dl.addEventListener("click", () => downloadOne(spec));
+        COLUMNS.forEach((col) => {
+          const card = document.createElement("div");
+          card.className = "card";
 
-        card.appendChild(thumb);
-        card.appendChild(dl);
-        grid.appendChild(card);
+          const caption = document.createElement("div");
+          caption.className = "caption";
+          const strong = document.createElement("strong");
+          strong.textContent = col.label;
+          const dim = document.createElement("span");
+          caption.appendChild(strong);
+          caption.appendChild(dim);
+          card.appendChild(caption);
 
-        cards[spec.id] = { canvas, dimEl: dim, dlBtn: dl };
+          const thumb = document.createElement("div");
+          thumb.className = "thumb";
+          const canvas = document.createElement("canvas");
+          canvas.width = col.w; canvas.height = col.h;
+          thumb.appendChild(canvas);
+
+          // Title row: each card gets its own font-size slider, positioned
+          // at the left of the thumbnail rather than stacked above it.
+          if (row.id === "title") {
+            const body = document.createElement("div");
+            body.className = "body";
+
+            const sizeBox = document.createElement("div");
+            sizeBox.className = "size-slider";
+            const slider = document.createElement("input");
+            slider.type = "range";
+            slider.className = "v-slider";
+            slider.min = "24"; slider.max = "320"; slider.value = String(titleSizes[col.id]);
+            const val = document.createElement("span");
+            val.className = "val";
+            val.textContent = titleSizes[col.id] + "px";
+            slider.addEventListener("input", () => {
+              titleSizes[col.id] = parseInt(slider.value, 10);
+              val.textContent = titleSizes[col.id] + "px";
+              renderTitleColumnOnly(col.id);
+            });
+            sizeBox.appendChild(slider);
+            sizeBox.appendChild(val);
+
+            body.appendChild(sizeBox);
+            body.appendChild(thumb);
+            card.appendChild(body);
+          } else {
+            card.appendChild(thumb);
+          }
+
+          const dl = document.createElement("button");
+          dl.className = "btn secondary small";
+          dl.textContent = "Download PNG";
+          dl.addEventListener("click", () => downloadOne(row, col));
+
+          card.appendChild(dl);
+          matrixEl.appendChild(card);
+
+          cards[row.id + ":" + col.id] = { canvas, dimEl: dim };
+        });
       });
     }
 
@@ -553,26 +741,123 @@
       if (revoke) setTimeout(() => URL.revokeObjectURL(href), 2000);
     }
 
-    function downloadOne(spec) {
+    function cellFilename(row, col) {
       const name = baseName(originalFile && originalFile.name);
-      // "Original" downloads the exact bytes the user provided (lossless).
-      if (spec.kind === "orig" && originalFile) {
-        const url = URL.createObjectURL(originalFile);
-        const ext = (originalFile.name.match(/\.[^/.]+$/) || [".png"])[0];
-        triggerDownload(url, name + "-" + spec.suffix + ext, true);
-        return;
-      }
-      const suffix = spec.id === "dark" ? spec.suffix + darkness : spec.suffix;
-      cards[spec.id].canvas.toBlob((blob) => {
-        if (!blob) return;
-        const url = URL.createObjectURL(blob);
-        triggerDownload(url, name + "-" + suffix + ".png", true);
-      }, "image/png");
+      let suffix = row.suffix + "-" + col.suffix;
+      if (row.id === "dark") suffix += darkness;
+      return name + "-" + suffix + ".png";
     }
 
-    // Download all five, staggered so browsers don't drop rapid-fire clicks.
-    function downloadAllOutputs() {
-      OUTPUTS.forEach((spec, i) => setTimeout(() => downloadOne(spec), i * 350));
+    function cellBlob(row, col) {
+      return new Promise((resolve) => {
+        cards[row.id + ":" + col.id].canvas.toBlob((blob) => resolve(blob), "image/png");
+      });
+    }
+
+    async function downloadOne(row, col) {
+      const blob = await cellBlob(row, col);
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      triggerDownload(url, cellFilename(row, col), true);
+    }
+
+    // --- Minimal ZIP writer (store/no-compression — PNGs are already
+    // compressed, so "store" mode is standard practice and avoids needing a
+    // deflate implementation for a fully client-side, dependency-free app) ---
+    const CRC_TABLE = (() => {
+      const table = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+        table[n] = c >>> 0;
+      }
+      return table;
+    })();
+    function crc32(bytes) {
+      let c = 0xffffffff;
+      for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+      return (c ^ 0xffffffff) >>> 0;
+    }
+    function dosDateTime() {
+      // Fixed timestamp: Date.now() varies per render and would make output
+      // non-deterministic; the exact modified time isn't meaningful here.
+      return { time: 0, date: 0x21 }; // 1980-01-01, 00:00:00
+    }
+    function u16(n) { return new Uint8Array([n & 0xff, (n >>> 8) & 0xff]); }
+    function u32(n) { return new Uint8Array([n & 0xff, (n >>> 8) & 0xff, (n >>> 16) & 0xff, (n >>> 24) & 0xff]); }
+    function concatBytes(chunks) {
+      const total = chunks.reduce((n, c) => n + c.length, 0);
+      const out = new Uint8Array(total);
+      let off = 0;
+      chunks.forEach((c) => { out.set(c, off); off += c.length; });
+      return out;
+    }
+
+    // Build a ZIP (store method) from [{ name, data: Uint8Array }, ...].
+    function buildZip(files) {
+      const { time, date } = dosDateTime();
+      const localParts = [];
+      const centralParts = [];
+      let offset = 0;
+
+      files.forEach(({ name, data }) => {
+        const nameBytes = new TextEncoder().encode(name);
+        const crc = crc32(data);
+
+        const localHeader = concatBytes([
+          u32(0x04034b50), u16(20), u16(0), u16(0),
+          u16(time), u16(date),
+          u32(crc), u32(data.length), u32(data.length),
+          u16(nameBytes.length), u16(0),
+          nameBytes,
+        ]);
+        localParts.push(localHeader, data);
+
+        const centralHeader = concatBytes([
+          u32(0x02014b50), u16(20), u16(20), u16(0), u16(0),
+          u16(time), u16(date),
+          u32(crc), u32(data.length), u32(data.length),
+          u16(nameBytes.length), u16(0), u16(0), u16(0), u16(0),
+          u32(0), u32(offset),
+          nameBytes,
+        ]);
+        centralParts.push(centralHeader);
+
+        offset += localHeader.length + data.length;
+      });
+
+      const centralDir = concatBytes(centralParts);
+      const local = concatBytes(localParts);
+      const end = concatBytes([
+        u32(0x06054b50), u16(0), u16(0),
+        u16(files.length), u16(files.length),
+        u32(centralDir.length), u32(local.length),
+        u16(0),
+      ]);
+      return new Blob([local, centralDir, end], { type: "application/zip" });
+    }
+
+    // Download all nine cells bundled into a single ZIP.
+    async function downloadAllOutputs() {
+      downloadAll.disabled = true;
+      downloadAll.textContent = "Zipping…";
+      try {
+        const entries = [];
+        for (const row of ROWS) {
+          for (const col of COLUMNS) {
+            const blob = await cellBlob(row, col);
+            if (!blob) continue;
+            entries.push({ name: cellFilename(row, col), data: new Uint8Array(await blob.arrayBuffer()) });
+          }
+        }
+        const zipBlob = buildZip(entries);
+        const url = URL.createObjectURL(zipBlob);
+        const zipName = baseName(originalFile && originalFile.name) + "-quick-screens.zip";
+        triggerDownload(url, zipName, true);
+      } finally {
+        downloadAll.disabled = false;
+        downloadAll.textContent = "Download all (9)";
+      }
     }
 
     // --- Input handling ----------------------------------------------------
@@ -588,7 +873,6 @@
       img.onload = () => {
         originalFile = file;
         originalImg = img;
-        baseCanvas = buildBase(img);
         coverCanvas = buildCover(img);
         outputsPanel.classList.remove("hidden");
         renderAll();
@@ -597,17 +881,17 @@
         const w = img.naturalWidth, h = img.naturalHeight;
         const sameAspect = Math.abs(w / h - OUT_W / OUT_H) < 0.005;
         if (w === OUT_W && h === OUT_H) {
-          setStatus("Loaded " + w + "×" + h + " — all 5 outputs generated below.", "ok");
+          setStatus("Loaded " + w + "×" + h + " — all 9 outputs generated below.", "ok");
         } else if (sameAspect) {
           setStatus(
             "Loaded " + w + "×" + h + " (16:9) — scaled to " + OUT_W + "×" + OUT_H
-            + " with no letterboxing. All 5 outputs generated below.",
+            + " with no cropping. All 9 outputs generated below.",
             "ok"
           );
         } else {
           setStatus(
-            "Loaded " + w + "×" + h + ". Not 16:9 — it was scaled to fit inside a "
-            + OUT_W + "×" + OUT_H + " frame (letterboxed with black bars) for the derived outputs. The “Original” output is untouched.",
+            "Loaded " + w + "×" + h + ". Not 16:9 — every output is center-cropped to fill its "
+            + "frame (no letterboxing anywhere in the grid), so some edges of the source may be cut off.",
             "warn"
           );
         }
@@ -669,10 +953,6 @@
     titleInput.addEventListener("input", renderTitleOnly);
     colorInput.addEventListener("input", renderTitleOnly);
     outlineChk.addEventListener("change", renderTitleOnly);
-    sizeInput.addEventListener("input", () => {
-      sizeVal.textContent = sizeInput.value + "px";
-      renderTitleOnly();
-    });
 
     posSeg.addEventListener("click", (e) => {
       const btn = e.target.closest("button[data-pos]");
